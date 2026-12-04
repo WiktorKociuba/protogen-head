@@ -46,7 +46,7 @@ In order to vacuum form the visor, check the blender file to see how the vacuum 
 
 | Component | Qty | Price per item | Price |
 | --------- | --- | -------------- | ----- |
-| PCB (JLCPCB) | 10 | $0.5 | $5 |
+| PCB (JLCPCB) | 10 | $0.615 | $6.15 |
 | Stencil (JLCPCB) | 1 | $2.5 | $2.5 |
 | Total | | | $7.5 |
 
@@ -122,7 +122,7 @@ The total price for all of the components is ~$335.56. This price excludes shipp
 ### Shipping
 | Supplier | Cost |
 | -------- | ---- |
-| JLCPCB | $14.77 |
+| JLCPCB | $18.17 |
 | tme.eu | 15.90 PLN |
 | kamami | 8.90 PLN |
 | nettigo | 17.50 PLN |
@@ -130,4 +130,4 @@ The total price for all of the components is ~$335.56. This price excludes shipp
 | Allegro | 35 PLN | 
 | Botland | 15 PLN |
 | efutro | 15 PLN |
-| Total | $14.77 + 122.3 PLN (~$44.7)
+| Total | $18.17 + 122.3 PLN (~$48.1)
