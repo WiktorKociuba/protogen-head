@@ -2,6 +2,8 @@
 #include <ESP32-HUB75-MatrixPanel-I2S-DMA.h>
 #include "SoundData.h" // The sound data
 #include <FastLED.h>
+#include <WiFi.h>
+#include <cstddef>
 //Define frames
 #include "frame0.h"
 #include "frame1.h"
@@ -55,6 +57,21 @@ const uint16_t* animFrames[] = {
     frame_01,
     frame_00
 }; //An array containing all frames
+const uint16_t* anim1[] = {
+    frame_00,
+    frame_01,
+    frame_02,
+    frame_03,
+    frame_04,
+    frame_04,
+    frame_03,
+    frame_02,
+    frame_01,
+    frame_00
+};
+const uint16_t* anim2[] = {
+
+};
 const int totalFrames = 10;
 int currentFrame = 0;
 unsigned long lastFrameTime = 0;
@@ -66,6 +83,16 @@ const int soundLength = sizeof(sound);
 hw_timer_t *audioTimer = NULL;
 volatile int sampleIndex = 0;
 volatile bool playSound = false;
+
+//WiFi config
+const char* ssid = "";
+const char* password = "";
+WiFiServer server(80);
+String header;
+unsigned long currentTimeWeb = millis();
+unsigned long previousTimeWeb = 0;
+const long timeoutTimeWeb = 1000;
+WiFiClient client = NULL;
 
 void LEDMatrixAnim(){
     if(totalFrames > 0 && (millis() - lastFrameTime >= frameDelay) && currentFrame <= totalFrames/2 && millis()-openTime>4000){ // play the animations
@@ -113,6 +140,65 @@ void IRAM_ATTR onAudioTimer(){
         }
     }
 }
+String currentLine = "";
+String displayState = "on"
+void website(){
+    if(client.available()){
+        char c = client.read();
+        header += c;
+        if(c=='\n'){
+            if(currentLine.length()==0){
+                client.println("HTTP/1.1 200 OK");
+                client.println("Content-type:text/html");
+                client.println("Connection: close");
+                client.println();
+                if(header.indexOf("GET /display/on")>=0){
+                    displayState = "on";
+                }
+                else if(header.indexOf("GET /display/off")>=0){
+                    displayState ="off";
+                }
+                if(header.indexOf("GET /display/anim1")>=0){
+                    animFrames = anim1;
+                }
+                if(header.indexOf("GET /display/anim2")>=0){
+                    animFrames = anim2;
+                }
+                if(header.indexOf("GET /speaker/sound1")>=0){
+                    sound = sound;
+                }
+                if(header.indexOf("GET /speaker/sound2")>=0){
+                    sound = sound2;
+                }
+                client.println("<!DOCTYPE html><html>");
+                client.println("<head><meta name=\"viewport\" content=\"widt=device-width, initial-scale=1\">");
+                client.println("<link rel\"icon\" href=\"data:,\">");
+                client.println("<style>html {font-family: Helvetica; display: inline-block; margin: 0px auto; text-allign: center;}");
+                client.println(".button {background-color: #4CAF50; border: none; color: white; padding:16px 40px;");
+                client.println("text-decoration: none; font-size: 30px; margin: 2px; cursor:pointer;}");
+                client.println(".button2 {background-color: #555555;}</style></head>");
+                client.println("<body><h1>Protogen Control Panel</h1>");
+                client.println("<p>Displays state: " + displayState + "</p>");
+                if(displayState=="on"){
+                    client.println("<p><a href=\"/display/on\"><button class=\"button\">ON</button></a></p>");
+                }
+                else{
+                    client.println("<p><a href=\"/display/off\"><button class=\"button button2\">OFF</button></a></p>");
+                }
+                client.println("<p><a href=\"/display/anim1><button class=\"button\">Animation 1 (normal)</button></a></p>");
+                client.println("<p><a href=\"/display/anim2><button class=\"button\">Animation 2</button></a></p>");
+                client.println("<form action=\"/get\" class=\"box\" id=\"color-form\">");
+                client.println("<input name=\"R\" type=\"text\" placeholder=\"R\">");
+                client.println("<input name=\"G\" type=\"text\" placeholder=\"G\">");
+                client.println("<input name=\"B\" type=\"text\" placeholder=\"B\">");
+                client.println("<input type=\"submit\" value=\"submit\">");
+                client.println("</form>");
+                client.println("<p><a href=\"/speaker/sound1\"><button class=\"button\">Sound 1 </button></a></p>");
+                client.println("<p><a href=\"/speaker/sound2\"><button class=\"button\">Sound 2</button></a</p>");
+            }
+        }
+    }
+}
 void setup(){
     Serial.begin(115200);
     HUB75_I2S_CFG mxconfig{
@@ -135,9 +221,26 @@ void setup(){
     audioTimer = timerBegin(1000000);
     timerAttachInterrupt(audioTimer,&onAudioTimer);
     timerAlarm(audioTimer,1000000/SAMPLE_RATE,true,0);
+    //wifi
+    WiFi.begin(ssid,password);
+    int attempts = 0;
+    while(WiFi.status != WL_CONNECTED){
+        delay(1000);
+        Serial.println("Connecting to wifi");
+        attempts++;
+        if(attempts >=15){
+            Serial.println("Failed to connect to wifi");
+        }
+    }
 }
 
 void loop(){
+    client = server.available();
     LEDMatrixAnim(); //play the animation in loop
     playSoundOnBoop(); //play the sound in loop
+    if(client.connected() && currentTimeWeb - previousTimeWeb <= timeoutTimeWeb){
+        currentTimeWeb = millis();
+        previousTimeWeb = currentTimeWeb;
+        website();
+    }
 }
